@@ -1,17 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, MessageSquare, X, ArrowRight, MessageCircle } from 'lucide-react';
+import { Sparkles, MessageCircle, X } from 'lucide-react';
 
 // Component imports
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import FeaturesSection from './components/FeaturesSection';
 import AIAssistant from './components/AIAssistant';
-import RoomsSection from './components/RoomsSection';
-import NearbyExplorer from './components/NearbyExplorer';
-import FoodDining from './components/FoodDining';
-import SmartTravelGuide from './components/SmartTravelGuide';
 import BookingSection from './components/BookingSection';
+import PricingOffers from './components/PricingOffers';
+import BusinessInfo from './components/BusinessInfo';
+import CustomerDashboard from './components/CustomerDashboard';
 import DashboardView from './components/DashboardView';
 import Footer from './components/Footer';
 import Toast from './components/Toast';
@@ -24,7 +23,7 @@ export default function App() {
   
   // Shared Booking States
   const [bookingPrefill, setBookingPrefill] = useState(null);
-  const [hasBooking, setHasBooking] = useState(false);
+  const [bookings, setBookings] = useState([]);
 
   // Floating Chatbot Widget Open/Close State
   const [isFloatingChatOpen, setIsFloatingChatOpen] = useState(false);
@@ -34,7 +33,7 @@ export default function App() {
     const root = window.document.documentElement;
     if (isDarkMode) {
       root.classList.add('dark');
-      root.style.backgroundColor = '#0b1329'; // deep brand slate navy
+      root.style.backgroundColor = '#0f172a'; // dark navy background
     } else {
       root.classList.remove('dark');
       root.style.backgroundColor = '#f8fafc'; // slate-50
@@ -45,7 +44,7 @@ export default function App() {
     setIsDarkMode(!isDarkMode);
     addToast({
       title: isDarkMode ? 'Light Mode Active' : 'Dark Mode Active',
-      message: isDarkMode ? 'Switched to clean modern layout.' : 'Switched to premium night theme.',
+      message: isDarkMode ? 'Switched to clean layout.' : 'Switched to premium night theme.',
       type: 'info'
     });
   };
@@ -59,19 +58,8 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  // Pre-fill prompt select on homepage shortcuts
-  const handleStartChatWithPreset = (presetType) => {
-    setActiveTab('chat');
-    // Pre-fill selection based on shortcut clicked
-    addToast({
-      title: 'Concierge Ready',
-      message: 'Scroll down or type query to begin conversation.',
-      type: 'info'
-    });
-  };
-
-  const handleBookingSuccess = () => {
-    setHasBooking(true);
+  const handleBookingSuccess = (newBooking) => {
+    setBookings((prev) => [...prev, newBooking]);
   };
 
   return (
@@ -79,7 +67,7 @@ export default function App() {
       
       {/* Background Glowing Vector Lights */}
       <div className="fixed top-0 left-1/4 w-[40rem] h-[40rem] rounded-full bg-blue-600/5 dark:bg-blue-600/10 blur-[120px] pointer-events-none -z-10 animate-pulse-slow" />
-      <div className="fixed bottom-0 right-1/4 w-[35rem] h-[35rem] rounded-full bg-cyan-600/5 dark:bg-cyan-600/10 blur-[100px] pointer-events-none -z-10" />
+      <div className="fixed bottom-0 right-1/4 w-[35rem] h-[35rem] rounded-full bg-indigo-600/5 dark:bg-indigo-600/10 blur-[100px] pointer-events-none -z-10" />
 
       {/* Shared Navbar */}
       <Navbar 
@@ -88,7 +76,7 @@ export default function App() {
         isDarkMode={isDarkMode} 
         toggleDarkMode={toggleDarkMode}
         addToast={addToast}
-        hasBooking={hasBooking}
+        customerBookingsCount={bookings.length}
       />
 
       {/* Main Viewport Content switcher */}
@@ -103,14 +91,22 @@ export default function App() {
               exit={{ opacity: 0, y: -15 }}
               transition={{ duration: 0.3 }}
             >
-              <HeroSection 
-                setActiveTab={setActiveTab}
-                onStartChatWithPreset={handleStartChatWithPreset}
-              />
+              <HeroSection setActiveTab={setActiveTab} />
               <FeaturesSection setActiveTab={setActiveTab} />
               
               <div className="border-t border-b dark:border-white/5 border-slate-200 dark:bg-slate-950/20 bg-slate-100/40">
-                <SmartTravelGuide />
+                <PricingOffers 
+                  setActiveTab={setActiveTab}
+                  setBookingPrefill={setBookingPrefill}
+                  addToast={addToast}
+                />
+              </div>
+
+              <div className="border-b dark:border-white/5 border-slate-200">
+                <BusinessInfo 
+                  setActiveTab={setActiveTab}
+                  addToast={addToast}
+                />
               </div>
 
               <Footer addToast={addToast} />
@@ -133,52 +129,9 @@ export default function App() {
             </motion.div>
           )}
 
-          {activeTab === 'rooms' && (
+          {activeTab === 'scheduler' && (
             <motion.div
-              key="rooms-view"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.3 }}
-            >
-              <RoomsSection 
-                setActiveTab={setActiveTab}
-                setBookingPrefill={setBookingPrefill}
-                addToast={addToast}
-              />
-              <Footer addToast={addToast} />
-            </motion.div>
-          )}
-
-          {activeTab === 'dining' && (
-            <motion.div
-              key="dining-view"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.3 }}
-            >
-              <FoodDining addToast={addToast} />
-              <Footer addToast={addToast} />
-            </motion.div>
-          )}
-
-          {activeTab === 'nearby' && (
-            <motion.div
-              key="nearby-view"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.3 }}
-            >
-              <NearbyExplorer addToast={addToast} />
-              <Footer addToast={addToast} />
-            </motion.div>
-          )}
-
-          {activeTab === 'booking' && (
-            <motion.div
-              key="booking-view"
+              key="scheduler-view"
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
@@ -189,6 +142,55 @@ export default function App() {
                 setBookingPrefill={setBookingPrefill}
                 addToast={addToast}
                 onBookingSuccess={handleBookingSuccess}
+              />
+              <Footer addToast={addToast} />
+            </motion.div>
+          )}
+
+          {activeTab === 'offers' && (
+            <motion.div
+              key="offers-view"
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.3 }}
+            >
+              <PricingOffers 
+                setActiveTab={setActiveTab}
+                setBookingPrefill={setBookingPrefill}
+                addToast={addToast}
+              />
+              <Footer addToast={addToast} />
+            </motion.div>
+          )}
+
+          {activeTab === 'info' && (
+            <motion.div
+              key="info-view"
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.3 }}
+            >
+              <BusinessInfo 
+                setActiveTab={setActiveTab}
+                addToast={addToast}
+              />
+              <Footer addToast={addToast} />
+            </motion.div>
+          )}
+
+          {activeTab === 'customer' && (
+            <motion.div
+              key="customer-view"
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.3 }}
+            >
+              <CustomerDashboard 
+                bookings={bookings}
+                addToast={addToast}
               />
               <Footer addToast={addToast} />
             </motion.div>
@@ -214,12 +216,12 @@ export default function App() {
       <div className="fixed bottom-6 right-6 z-40">
         <button
           onClick={() => setIsFloatingChatOpen(!isFloatingChatOpen)}
-          className="p-4 rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer group"
+          className="p-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-500 text-white shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer group animate-glow"
           aria-label="Toggle Floating AI Assistant"
         >
           <MessageCircle className="w-5 h-5 text-white" />
           <span className="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-300 text-xs font-bold text-white whitespace-nowrap">
-            Ask Concierge
+            Ask Agent
           </span>
         </button>
       </div>
@@ -228,7 +230,6 @@ export default function App() {
       <AnimatePresence>
         {isFloatingChatOpen && (
           <div className="fixed inset-0 z-50 flex justify-end">
-            {/* Backdrop overlay */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -237,7 +238,6 @@ export default function App() {
               className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
             />
             
-            {/* Sliding Drawer Body Container */}
             <motion.div
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
@@ -248,7 +248,6 @@ export default function App() {
                 boxShadow: '-10px 0 30px rgba(0,0,0,0.3)',
               }}
             >
-              {/* Drawer Close Trigger */}
               <button
                 onClick={() => setIsFloatingChatOpen(false)}
                 className="absolute top-4 left-4 p-2 rounded-lg border dark:border-white/10 border-slate-200 text-slate-400 hover:text-slate-800 dark:hover:text-white"
@@ -257,7 +256,7 @@ export default function App() {
                 <X className="w-4 h-4" />
               </button>
 
-              {/* Embed AIAssistant Component inside the side drawer */}
+              {/* Embed AIAssistant */}
               <div className="h-full pt-10">
                 <AIAssistant 
                   setActiveTab={(tab) => {
@@ -273,7 +272,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Unified Toasts Overlay Notifications */}
+      {/* Unified Toasts Overlay */}
       <Toast toasts={toasts} removeToast={removeToast} />
 
     </div>

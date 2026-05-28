@@ -2,9 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Send, Mic, MicOff, Sparkles, User, Bot, HelpCircle, 
-  Clock, BedDouble, Utensils, Navigation, CloudSun, CalendarCheck, Check
+  Clock, Calendar, DollarSign, MapPin, Tag, CheckCircle2, Ticket
 } from 'lucide-react';
-import { resolveAIChatResponse } from '../data/travelData';
+import { resolveAIChatResponse } from '../data/bookingData';
 
 export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast }) {
   const [query, setQuery] = useState('');
@@ -12,7 +12,7 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
     {
       id: 1,
       sender: 'bot',
-      text: "Welcome to Royal Haven Resort! I am your AI Travel & Stay Assistant. I can check room availability, recommend nearby attractions, detail our restaurant menu, explain policies, or book a reservation. What can I assist you with today?",
+      text: "Hello! I am your AI Booking Assistant. I can check service availability slots, list our pricing menus, apply discount coupon codes, locate our facility, or guide you through creating a booking. How can I help you today?",
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       type: 'text',
       data: null
@@ -25,14 +25,14 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
   const recognitionTimeoutRef = useRef(null);
 
   const suggestedQuestions = [
-    { text: "What rooms are available?", prompt: "What rooms are available?" },
-    { text: "Show price for deluxe room", prompt: "Show price for deluxe room" },
-    { text: "Nearby tourist places?", prompt: "What are some nearby tourist places?" },
-    { text: "What food is available?", prompt: "What food is available?" },
-    { text: "Early check-in allowed?", prompt: "Is early check-in allowed?" }
+    { text: "Available slots today?", prompt: "Are there any available slots today?" },
+    { text: "What are your prices?", prompt: "What are your prices?" },
+    { text: "Where are you located?", prompt: "Where are you located?" },
+    { text: "Any current offers?", prompt: "Are there any current offers?" },
+    { text: "How can I book?", prompt: "How can I book an appointment?" },
+    { text: "Cancellation rules?", prompt: "What are the cancellation rules?" }
   ];
 
-  // Scroll to bottom whenever messages list changes
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
@@ -54,7 +54,6 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
     setQuery('');
     setIsTyping(true);
 
-    // Simulate AI thinking and replying
     setTimeout(() => {
       const response = resolveAIChatResponse(textToSend);
       const botTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -82,20 +81,19 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
     if (isTyping) return;
     setIsListening(true);
     addToast({
-      title: 'Voice Assistant Active',
-      message: 'Listening for guest concierge request...',
+      title: 'Voice Control Active',
+      message: 'Listening for appointment request...',
       type: 'info'
     });
 
     const voiceQuestions = [
-      "Show price for deluxe room",
-      "Are there early check-in options?",
-      "Recommend some food and vegetarian dishes",
-      "Nearby tourist places and distance",
-      "Is wifi high speed?"
+      "Are there available slots today?",
+      "Show me the pricing menu",
+      "Any coupons or discount offers?",
+      "How do I book?",
+      "Where are you located?"
     ];
 
-    // Simulate speech-to-text transcription after 3 seconds
     recognitionTimeoutRef.current = setTimeout(() => {
       setIsListening(false);
       const randomPrompt = voiceQuestions[Math.floor(Math.random() * voiceQuestions.length)];
@@ -107,7 +105,6 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
         type: 'success'
       });
 
-      // Send the query automatically
       setTimeout(() => {
         handleSendMessage(randomPrompt);
       }, 500);
@@ -120,35 +117,36 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
     }
     setIsListening(false);
     addToast({
-      title: 'Voice Muted',
-      message: 'Concierge speech input cancelled.',
+      title: 'Voice Cancelled',
+      message: 'Speech input cancelled.',
       type: 'info'
     });
   };
 
-  const handleBookNowShortcut = (room) => {
-    setBookingPrefill(room.id);
-    setActiveTab('booking');
+  const handleBookNowShortcut = (serviceId) => {
+    setBookingPrefill(serviceId);
+    setActiveTab('scheduler');
     addToast({
-      title: 'Room Selected',
-      message: `${room.title} loaded into booking portal.`,
+      title: 'Service prefilled',
+      message: 'Opening scheduler with choice prefilled.',
       type: 'success'
     });
   };
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 h-[calc(100vh-6rem)] flex flex-col">
-      {/* Top Banner */}
+      
+      {/* Header Banner */}
       <div className="mb-4 flex items-center justify-between border-b dark:border-white/5 border-slate-200 pb-3 flex-shrink-0">
         <div className="flex items-center gap-2">
           <div className="p-2.5 rounded-xl bg-blue-600 text-white shadow-md">
             <Sparkles className="w-4 h-4 text-cyan-300 animate-pulse" />
           </div>
           <div className="text-left">
-            <h1 className="font-extrabold text-sm md:text-base text-slate-800 dark:text-white flex items-center gap-1">
-              AI Concierge Assistant
+            <h1 className="font-extrabold text-sm md:text-base text-slate-800 dark:text-white">
+              AI Scheduling Concierge
             </h1>
-            <span className="text-[10px] text-slate-400 font-mono block">Powered by Gemini AI Concierge Engine</span>
+            <span className="text-[10px] text-slate-400 font-mono block">Automating appointments v3.0</span>
           </div>
         </div>
 
@@ -158,7 +156,7 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
               {
                 id: Date.now(),
                 sender: 'bot',
-                text: "Chat history cleared. I'm ready for new requests. How can I help you, guest?",
+                text: "Chat session reset. I'm ready for new booking inquiries. What can I answer for you?",
                 timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                 type: 'text',
                 data: null
@@ -166,7 +164,7 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
             ]);
             addToast({
               title: 'History Cleared',
-              message: 'AI Concierge session reset.',
+              message: 'AI chat history reset.',
               type: 'info'
             });
           }}
@@ -176,10 +174,10 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
         </button>
       </div>
 
-      {/* Main Chat Panel */}
-      <div className="flex-1 rounded-2xl border dark:border-white/5 border-slate-200 bg-white/30 dark:bg-slate-900/20 backdrop-blur-sm shadow-inner flex flex-col overflow-hidden relative min-h-0">
+      {/* Main Panel Box */}
+      <div className="flex-grow rounded-2xl border dark:border-white/5 border-slate-200 bg-white/30 dark:bg-slate-900/20 backdrop-blur-sm shadow-inner flex flex-col overflow-hidden relative min-h-0">
         
-        {/* Messages Log Container */}
+        {/* Messages list */}
         <div className="flex-grow overflow-y-auto p-4 md:p-6 space-y-6">
           {messages.map((msg) => (
             <div 
@@ -188,177 +186,167 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
                 msg.sender === 'user' ? 'justify-end' : 'justify-start'
               }`}
             >
-              {/* Profile Avatar */}
               {msg.sender === 'bot' && (
                 <div className="w-8 h-8 rounded-lg bg-slate-800 border border-white/10 text-white flex items-center justify-center flex-shrink-0 shadow-md">
-                  <Bot className="w-4 h-4 text-cyan-400" />
+                  <Bot className="w-4 h-4 text-blue-400" />
                 </div>
               )}
 
-              <div className="flex flex-col gap-1 max-w-[85%] md:max-w-[70%]">
-                {/* Bubble Frame */}
+              <div className="flex flex-col gap-1 max-w-[85%] md:max-w-[70%] text-left">
                 <div 
-                  className={`p-4 rounded-2xl leading-relaxed text-left text-xs sm:text-sm font-normal shadow-sm ${
+                  className={`p-4 rounded-2xl leading-relaxed text-xs sm:text-sm font-normal shadow-sm ${
                     msg.sender === 'user'
                       ? 'bg-blue-600 text-white rounded-tr-none'
                       : 'dark:bg-slate-950/80 bg-white border dark:border-white/5 border-slate-200/80 dark:text-slate-200 text-slate-800 rounded-tl-none'
                   }`}
                 >
-                  {/* Text content with markdown bold formatting rendering */}
-                  <div className="whitespace-pre-line">
-                    {msg.text}
-                  </div>
+                  <div className="whitespace-pre-line">{msg.text}</div>
 
-                  {/* Inline Rich Cards rendering based on response type */}
-                  {msg.sender === 'bot' && msg.type === 'rooms' && msg.data && (
-                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {msg.data.map((room) => (
-                        <div 
-                          key={room.id}
-                          className="rounded-xl overflow-hidden border border-white/5 bg-slate-900/60 flex flex-col group hover:border-blue-500/30 transition-all duration-300"
-                        >
-                          <div className="h-28 overflow-hidden relative">
-                            <img src={room.image} alt={room.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                            <div className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-blue-600 text-white font-mono text-[10px] font-bold">
-                              ${room.price}/nt
-                            </div>
-                          </div>
-                          <div className="p-3 text-left flex-grow flex flex-col">
-                            <span className="font-bold text-xs text-white block truncate">{room.title}</span>
-                            <span className="text-[10px] text-slate-400 mt-1 line-clamp-2 leading-normal">{room.description}</span>
-                            <button
-                              onClick={() => handleBookNowShortcut(room)}
-                              className="w-full mt-3 flex items-center justify-center gap-1 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[10px] transition-all cursor-pointer"
-                            >
-                              <CalendarCheck className="w-3.5 h-3.5" />
-                              <span>Select & Book</span>
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  {/* Inline Rendering Types */}
 
-                  {msg.sender === 'bot' && msg.type === 'dining' && msg.data && (
-                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {msg.data.map((food) => (
+                  {/* Slots Rendering */}
+                  {msg.sender === 'bot' && msg.type === 'slots' && msg.data && (
+                    <div className="mt-4 flex flex-col gap-3">
+                      {msg.data.map((srv) => (
                         <div 
-                          key={food.id}
-                          className="rounded-xl overflow-hidden border border-white/5 bg-slate-900/60 flex items-center p-2 gap-3 group hover:border-emerald-500/30 transition-all"
-                        >
-                          <img src={food.image} alt={food.name} className="w-16 h-16 rounded-lg object-cover flex-shrink-0" />
-                          <div className="text-left min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="font-bold text-xs text-white truncate block">{food.name}</span>
-                              <span className={`text-[8px] font-bold px-1.5 py-0.25 rounded shrink-0 ${
-                                food.isVeg ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/20 text-rose-400 border border-rose-500/20'
-                              }`}>
-                                {food.isVeg ? 'Veg' : 'Non-Veg'}
-                              </span>
-                            </div>
-                            <span className="text-[10px] text-emerald-400 font-mono font-bold mt-1 block">${food.price}</span>
-                            <button
-                              onClick={() => {
-                                addToast({
-                                  title: 'Order Sent to Kitchen',
-                                  message: `${food.name} has been added to Room Service bill.`,
-                                  type: 'success'
-                                });
-                              }}
-                              className="mt-1 text-[9px] text-blue-400 hover:text-blue-300 font-bold hover:underline text-left cursor-pointer"
-                            >
-                              Order to Room Service →
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {msg.sender === 'bot' && msg.type === 'attractions' && msg.data && (
-                    <div className="mt-4 flex flex-col gap-2">
-                      {msg.data.map((att) => (
-                        <div 
-                          key={att.id}
-                          className="p-3 rounded-xl border border-white/5 bg-slate-900/50 flex items-center justify-between gap-4 text-left"
+                          key={srv.id} 
+                          className="p-3 rounded-xl border border-white/5 bg-slate-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left"
                         >
                           <div>
-                            <span className="font-bold text-xs text-white block">{att.name}</span>
-                            <span className="text-[10px] text-slate-400 block mt-0.5">{att.category} • {att.distance}</span>
-                            <span className="text-[9px] text-slate-500 font-mono block mt-1">{att.travelTime}</span>
+                            <span className="font-bold text-xs text-white block">{srv.title}</span>
+                            <span className="text-[10px] text-slate-400 font-mono mt-0.5 block">{srv.category} • {srv.duration}</span>
                           </div>
-                          <button
-                            onClick={() => {
-                              setActiveTab('nearby');
-                              addToast({
-                                  title: 'Map Located',
-                                  message: `Centering navigation map on ${att.name}`,
-                                  type: 'info'
-                              });
-                            }}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-[10px] text-white font-bold transition-all shrink-0 cursor-pointer"
-                          >
-                            <Navigation className="w-3 h-3 text-cyan-400" />
-                            <span>Map UI</span>
-                          </button>
+                          
+                          {/* Available Slots Row */}
+                          <div className="flex gap-2 flex-wrap items-center">
+                            {srv.slots.filter(s => s.status === 'available').slice(0, 2).map((s, idx) => (
+                              <button
+                                key={idx}
+                                onClick={() => handleBookNowShortcut(srv.id)}
+                                className="px-2.5 py-1 rounded bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/20 font-bold font-mono text-[9px] cursor-pointer"
+                              >
+                                {s.time}
+                              </button>
+                            ))}
+                            <button
+                              onClick={() => handleBookNowShortcut(srv.id)}
+                              className="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[9px] font-bold transition-all cursor-pointer"
+                            >
+                              Scheduler →
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
                   )}
 
-                  {msg.sender === 'bot' && msg.type === 'guide' && msg.data && (
-                    <div className="mt-4 p-3 rounded-xl border border-white/5 bg-slate-900/50 text-left text-[11px] space-y-3">
-                      {/* Weather Row */}
-                      <div className="flex items-center justify-between pb-2 border-b border-white/5">
-                        <span className="font-bold text-white flex items-center gap-1.5">
-                          <CloudSun className="w-4 h-4 text-cyan-400" />
-                          <span>Local Weather:</span>
-                        </span>
-                        <span className="text-white font-mono">{msg.data.weather.temp} ({msg.data.weather.condition})</span>
+                  {/* Pricing Table Rendering */}
+                  {msg.sender === 'bot' && msg.type === 'pricing' && msg.data && (
+                    <div className="mt-4 border border-white/5 rounded-xl overflow-hidden text-xs font-mono">
+                      <div className="grid grid-cols-3 bg-slate-900 text-slate-400 font-bold p-2.5 uppercase tracking-wide text-[9px]">
+                        <span>Service</span>
+                        <span>Duration</span>
+                        <span className="text-right">Price</span>
                       </div>
-                      
-                      {/* Shuttle Schedule */}
-                      <div>
-                        <span className="font-bold text-white block">Concierge Beach Shuttle:</span>
-                        <p className="text-slate-400 text-[10px] mt-0.5">{msg.data.transportTips[0].schedule}</p>
-                      </div>
-
-                      {/* Travel Budget Quick Tip */}
-                      <div>
-                        <span className="font-bold text-amber-400 block">Valuable Guest Tip:</span>
-                        <p className="text-slate-400 text-[10px] mt-0.5">"{msg.data.budgetTips[2]}"</p>
+                      <div className="divide-y divide-white/5 dark:bg-slate-950">
+                        {msg.data.map((srv) => (
+                          <div 
+                            key={srv.id} 
+                            onClick={() => handleBookNowShortcut(srv.id)}
+                            className="grid grid-cols-3 p-2.5 text-slate-300 hover:bg-white/5 cursor-pointer transition-colors"
+                          >
+                            <span className="font-bold truncate text-white">{srv.title}</span>
+                            <span>{srv.duration}</span>
+                            <span className="text-right font-black text-blue-400">${srv.price}</span>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   )}
 
-                  {msg.sender === 'bot' && msg.type === 'booking-shortcut' && msg.data && (
-                    <div className="mt-4 p-4 rounded-xl border border-blue-500/20 bg-slate-950 text-left">
-                      <span className="font-mono text-[9px] uppercase tracking-wider text-blue-400 block font-bold mb-1">Recommended Option</span>
+                  {/* Offers Banners */}
+                  {msg.sender === 'bot' && msg.type === 'offers' && msg.data && (
+                    <div className="mt-4 flex flex-col gap-3">
+                      {msg.data.map((off) => (
+                        <div 
+                          key={off.id}
+                          className="rounded-xl overflow-hidden border border-white/5 bg-slate-900/60 p-3 flex gap-3 text-left items-center hover:border-amber-500/30 transition-all"
+                        >
+                          <img src={off.image} alt={off.title} className="w-14 h-14 object-cover rounded-lg flex-shrink-0" />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-xs text-white truncate block">{off.title}</span>
+                              <span className="bg-amber-500/10 text-amber-400 font-bold text-[8px] font-mono border border-amber-500/20 px-1 rounded">{off.discount}</span>
+                            </div>
+                            <p className="text-[10px] text-slate-400 mt-1 leading-normal">{off.desc}</p>
+                            <div className="mt-2 flex items-center justify-between text-[9px] font-mono">
+                              <span className="text-slate-500 font-bold">CODE: <span className="text-white bg-slate-800 px-1.5 py-0.5 rounded border border-white/5">{off.code}</span></span>
+                              <button
+                                onClick={() => handleBookNowShortcut(servicesData[0].id)}
+                                className="text-blue-400 font-bold hover:underline"
+                              >
+                                Book Now →
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Location Map Rendering */}
+                  {msg.sender === 'bot' && msg.type === 'location' && msg.data && (
+                    <div className="mt-4 rounded-xl overflow-hidden border border-white/5 bg-slate-900 p-3 flex flex-col gap-3">
+                      
+                      {/* Mini Map UI Vector */}
+                      <div className="w-full h-32 rounded-lg bg-slate-950 relative border border-white/5 flex items-center justify-center overflow-hidden">
+                        <div className="absolute inset-0 bg-[radial-gradient(rgba(59,130,246,0.06)_1.5px,transparent_1.5px)] [background-size:15px_15px]" />
+                        <div className="absolute w-24 h-24 border border-dashed border-blue-500/10 rounded-full animate-pulse-slow" />
+                        
+                        {/* Office Marker */}
+                        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col items-center">
+                          <div className="relative w-6 h-6 rounded-full bg-blue-600 border border-white flex items-center justify-center shadow-lg">
+                            <span className="text-white text-[8px]">✪</span>
+                            <div className="absolute inset-0 rounded-full border-2 border-blue-500 animate-ping pointer-events-none" />
+                          </div>
+                          <span className="text-[7px] text-slate-400 font-mono mt-1 font-bold">OFFICE HUB</span>
+                        </div>
+                      </div>
+
+                      <div className="text-left text-[11px] font-mono">
+                        <span className="font-bold text-white block">Directions Summary</span>
+                        <p className="text-slate-400 mt-1">{msg.data.location}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Booking Suggestion Previews */}
+                  {msg.sender === 'bot' && msg.type === 'booking-suggest' && msg.data && (
+                    <div className="mt-4 p-3.5 rounded-xl border border-blue-500/20 bg-slate-950 text-left font-sans">
+                      <span className="text-[8px] font-mono font-bold uppercase tracking-wider text-blue-400 block mb-1">Recommended Booking</span>
                       <h4 className="font-bold text-xs text-white">{msg.data.title}</h4>
                       <p className="text-[10px] text-slate-400 mt-1">{msg.data.description}</p>
-                      <div className="mt-3 flex items-center justify-between border-t border-white/5 pt-3">
-                        <span className="text-xs font-bold text-white font-mono">${msg.data.price}/night</span>
+                      <div className="mt-3 flex items-center justify-between border-t border-white/5 pt-3 font-mono">
+                        <span className="text-xs font-black text-white">${msg.data.price}</span>
                         <button
-                          onClick={() => handleBookNowShortcut(msg.data)}
+                          onClick={() => handleBookNowShortcut(msg.data.id)}
                           className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[10px] transition-all cursor-pointer"
                         >
-                          Book Now
+                          Book Session Now
                         </button>
                       </div>
                     </div>
                   )}
+
                 </div>
 
-                {/* Sender Title and Timestamp */}
-                <div className={`flex items-center gap-1 text-[10px] text-slate-500 font-mono mt-1 ${
-                  msg.sender === 'user' ? 'justify-end' : 'justify-start'
-                }`}>
-                  <Clock className="w-3 h-3" />
+                {/* Footer Timestamp */}
+                <div className="flex items-center gap-1 text-[9px] text-slate-500 font-mono mt-1">
+                  <Clock className="w-2.5 h-2.5" />
                   <span>{msg.timestamp}</span>
                 </div>
               </div>
 
-              {/* User profile avatar */}
               {msg.sender === 'user' && (
                 <div className="w-8 h-8 rounded-lg bg-blue-600 border border-blue-500 text-white flex items-center justify-center flex-shrink-0 shadow-md">
                   <User className="w-4 h-4" />
@@ -367,11 +355,11 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
             </div>
           ))}
 
-          {/* Typing Indicator */}
+          {/* AI Thinking bubbles */}
           {isTyping && (
             <div className="flex gap-3.5 justify-start">
               <div className="w-8 h-8 rounded-lg bg-slate-800 border border-white/10 text-white flex items-center justify-center flex-shrink-0">
-                <Bot className="w-4 h-4 text-cyan-400 animate-bounce" />
+                <Bot className="w-4 h-4 text-blue-400 animate-bounce" />
               </div>
               <div className="flex flex-col gap-1 text-left">
                 <div className="p-4 rounded-2xl dark:bg-slate-950/80 bg-white border dark:border-white/5 border-slate-200/80 rounded-tl-none flex items-center gap-1.5 py-3">
@@ -379,12 +367,12 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
                   <span className="w-1.5 h-1.5 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: '200ms' }} />
                   <span className="w-1.5 h-1.5 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: '400ms' }} />
                 </div>
-                <span className="text-[9px] text-slate-500 font-mono pl-1">Concierge is writing...</span>
+                <span className="text-[9px] text-slate-500 font-mono pl-1">Agent is typing...</span>
               </div>
             </div>
           )}
 
-          {/* Voice Input Wave Panel Overlay */}
+          {/* Voice Input Wave Panel */}
           {isListening && (
             <div className="flex gap-3.5 justify-start">
               <div className="w-8 h-8 rounded-lg bg-blue-600 border border-blue-500 text-white flex items-center justify-center flex-shrink-0">
@@ -392,7 +380,7 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
               </div>
               <div className="flex flex-col gap-1 text-left">
                 <div className="p-4 rounded-2xl bg-blue-900/10 border border-blue-500/30 rounded-tl-none flex items-center gap-4 py-3">
-                  <span className="text-xs text-blue-400 font-bold font-mono animate-pulse">Assistant is listening...</span>
+                  <span className="text-xs text-blue-400 font-bold font-mono animate-pulse">Listening...</span>
                   <div className="flex items-end gap-0.5 h-4.5">
                     {[0.6, 0.9, 0.4, 0.8, 0.5, 0.9, 0.3, 0.7].map((h, i) => (
                       <motion.div 
@@ -405,7 +393,7 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
                     ))}
                   </div>
                 </div>
-                <span className="text-[9px] text-slate-500 font-mono pl-1">Speak now • Tap mic again to cancel</span>
+                <span className="text-[9px] text-slate-500 font-mono pl-1">Speak clearly • Tap mic again to mute</span>
               </div>
             </div>
           )}
@@ -416,7 +404,7 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
         {/* Input panel bar */}
         <div className="p-4 border-t dark:border-white/5 border-slate-200 dark:bg-slate-950/40 bg-slate-50 flex flex-col gap-3 flex-shrink-0">
           
-          {/* Quick Prompts */}
+          {/* Quick Prompts list */}
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none select-none">
             {suggestedQuestions.map((q, idx) => (
               <button
@@ -431,7 +419,7 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
             ))}
           </div>
 
-          {/* Form and Voice Toggle */}
+          {/* Form */}
           <form 
             onSubmit={(e) => {
               e.preventDefault();
@@ -447,22 +435,19 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 disabled={isListening || isTyping}
-                placeholder={isListening ? "Listening for query..." : "Ask AI Assistant... (e.g. deluxe room price, nearby places, wifi code)"}
+                placeholder={isListening ? "Listening..." : "Ask Booking Agent... (e.g. show gym slots, haircuts price, discounts, map)"}
                 className="w-full text-xs sm:text-sm bg-transparent border-0 outline-none text-slate-800 dark:text-white placeholder:text-slate-400 focus:ring-0"
               />
-              
-              {/* Send Submit Button */}
               <button
                 type="submit"
                 disabled={!query.trim() || isListening || isTyping}
                 className="p-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-500 transition-colors disabled:bg-slate-700/30 disabled:text-slate-400 cursor-pointer shrink-0"
-                aria-label="Send Message"
+                aria-label="Send query"
               >
                 <Send className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            {/* Mic Toggle Button */}
             <button
               type="button"
               onClick={isListening ? stopVoiceInput : startVoiceInput}
@@ -471,7 +456,7 @@ export default function AIAssistant({ setActiveTab, setBookingPrefill, addToast 
                   ? 'bg-red-500/10 border-red-500/50 text-red-500 animate-pulse' 
                   : 'dark:border-white/10 border-slate-200 dark:text-slate-400 text-slate-500 hover:text-blue-500 dark:hover:text-white dark:hover:bg-white/5 hover:bg-slate-100'
               }`}
-              aria-label="Toggle Voice Control"
+              aria-label="Mic toggle"
             >
               {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
             </button>

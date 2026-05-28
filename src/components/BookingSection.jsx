@@ -1,37 +1,66 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, Clock, User, Mail, Globe, ArrowRight, CheckCircle2, Ticket } from 'lucide-react';
+import { Calendar, Users, CreditCard, ChevronDown, CheckCircle2, Ticket, ArrowRight, Bed, Clock } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { roomsData } from '../data/travelData';
 
-export default function BookingSection({ addToast }) {
-  const [selectedDate, setSelectedDate] = useState(null);
-  const [selectedSlot, setSelectedSlot] = useState(null);
-  const [formData, setFormData] = useState({ name: '', email: '', website: '', note: '' });
+export default function BookingSection({ bookingPrefill, setBookingPrefill, addToast, onBookingSuccess }) {
+  const [formData, setFormData] = useState({
+    guestName: '',
+    email: '',
+    roomType: roomsData[0].id,
+    guestCount: 2,
+    checkInDay: 10,  // Standard default June 2026 dates
+    checkOutDay: 14,
+    notes: ''
+  });
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
+  const [confirmCode, setConfirmCode] = useState('');
 
-  const timeSlots = [
-    { time: '09:00 AM', status: 'available' },
-    { time: '10:30 AM', status: 'available' },
-    { time: '01:00 PM', status: 'booked' },
-    { time: '02:30 PM', status: 'available' },
-    { time: '04:00 PM', status: 'available' }
-  ];
+  // Handle pre-fill room choice from other pages
+  useEffect(() => {
+    if (bookingPrefill) {
+      setFormData(prev => ({ ...prev, roomType: bookingPrefill }));
+      // Clear prefill so it doesn't trigger on subsequent loads
+      if (setBookingPrefill) setBookingPrefill(null);
+    }
+  }, [bookingPrefill]);
 
-  // Simple June 2026 calendar mockup
+  const selectedRoom = roomsData.find(r => r.id === formData.roomType) || roomsData[0];
+  const totalNights = Math.max(1, formData.checkOutDay - formData.checkInDay);
+  const baseCost = selectedRoom.price * totalNights;
+  const taxesAndFees = Math.round(baseCost * 0.12); // 12% luxury resort tax
+  const grandTotal = baseCost + taxesAndFees;
+
   const calendarDays = Array.from({ length: 30 }, (_, i) => i + 1);
 
-  const handleDateSelect = (day) => {
-    setSelectedDate(day);
-    setSelectedSlot(null); // Reset slot
-  };
-
-  const handleBook = (e) => {
+  const handleSubmitBooking = (e) => {
     e.preventDefault();
-    if (!selectedDate || !selectedSlot || !formData.name || !formData.email) {
+    
+    if (!formData.guestName.trim() || !formData.email.trim()) {
       addToast({
-        title: 'Form Incomplete',
-        message: 'Please select a date, time slot, and fill in required fields.',
+        title: 'Fields Missing',
+        message: 'Please provide guest name and email contact.',
+        type: 'error'
+      });
+      return;
+    }
+
+    if (formData.checkOutDay <= formData.checkInDay) {
+      addToast({
+        title: 'Invalid Dates',
+        message: 'Check-out date must fall after check-in date.',
+        type: 'error'
+      });
+      return;
+    }
+
+    if (formData.guestCount > selectedRoom.maxOccupancy) {
+      addToast({
+        title: 'Occupancy Alert',
+        message: `${selectedRoom.title} max occupancy is ${selectedRoom.maxOccupancy} guests.`,
         type: 'error'
       });
       return;
@@ -39,295 +68,369 @@ export default function BookingSection({ addToast }) {
 
     setIsSubmitting(true);
 
-    // Simulate database booking write
     setTimeout(() => {
       setIsSubmitting(false);
+      const code = `HAVEN-${Math.floor(100000 + Math.random() * 900000)}`;
+      setConfirmCode(code);
       setBookingConfirmed(true);
-      
-      // Fire confetti
+
+      // Trigger shared notification
+      if (onBookingSuccess) {
+        onBookingSuccess();
+      }
+
+      // Fire victory confetti
       confetti({
         particleCount: 150,
-        spread: 70,
+        spread: 80,
         origin: { y: 0.6 },
         colors: ['#2563eb', '#06b6d4', '#8b5cf6', '#10b981']
       });
 
       addToast({
-        title: 'Meeting Confirmed!',
-        message: `Your call is scheduled for June ${selectedDate}, 2026 at ${selectedSlot}.`,
+        title: 'Room Reserved!',
+        message: `Stay confirmed with reservation code: ${code}.`,
         type: 'success'
       });
-    }, 1800);
+
+    }, 2000);
   };
 
   const handleReset = () => {
     setBookingConfirmed(false);
-    setSelectedDate(null);
-    setSelectedSlot(null);
-    setFormData({ name: '', email: '', website: '', note: '' });
+    setFormData({
+      guestName: '',
+      email: '',
+      roomType: roomsData[0].id,
+      guestCount: 2,
+      checkInDay: 10,
+      checkOutDay: 14,
+      notes: ''
+    });
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 md:px-8 py-10 text-left">
-      <div className="text-center max-w-md mx-auto mb-10">
-        <span className="text-[10px] font-mono font-bold text-brand-cyan tracking-widest uppercase">
-          1-on-1 Strategy Setup
-        </span>
-        <h2 className="text-2xl font-bold dark:text-white text-slate-900 mt-1">
-          Book a Free Integration Call
-        </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
-          Align your marketing tools, review AI parameters, and receive custom system architecture diagrams.
+    <div className="max-w-6xl mx-auto px-4 md:px-8 py-12 text-left">
+      <div className="text-center max-w-2xl mx-auto mb-12">
+        <span className="text-xs font-bold text-blue-500 uppercase tracking-widest block mb-2 font-mono">Secure Payments</span>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
+          Book Your Sanctuary
+        </h1>
+        <p className="text-slate-400 text-sm sm:text-base mt-3">
+          Configure stay schedules, choose room configurations, and submit your secure check-out details.
         </p>
       </div>
 
       <AnimatePresence mode="wait">
         {!bookingConfirmed ? (
           <motion.div
-            key="scheduler"
-            initial={{ opacity: 0, y: 10 }}
+            key="booking-form"
+            initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-8"
+            exit={{ opacity: 0, y: -15 }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
           >
-            {/* Calendar & Time Selection Column (8 cols) */}
-            <div className="lg:col-span-7 flex flex-col gap-6">
-              {/* Date Card */}
-              <div className="p-6 rounded-2xl border dark:border-white/5 border-slate-200 dark:bg-slate-900/40 bg-white shadow-sm">
-                <div className="flex items-center justify-between mb-4 pb-3 border-b dark:border-white/5 border-slate-100">
-                  <span className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
-                    <Calendar className="w-4 h-4 text-brand-blue" /> Select Date (June 2026)
-                  </span>
-                  <span className="text-xs font-semibold text-slate-400 font-mono">June 2026</span>
+            {/* Form Column (7/12) */}
+            <form 
+              onSubmit={handleSubmitBooking}
+              className="lg:col-span-7 p-6 rounded-3xl border dark:border-white/5 border-slate-200 dark:bg-slate-900/40 bg-white shadow-sm flex flex-col gap-6"
+            >
+              <h2 className="text-base font-bold text-slate-800 dark:text-white border-b dark:border-white/5 border-slate-100 pb-3 font-mono">
+                Reservation Parameters
+              </h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Guest Name */}
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block mb-1.5 font-mono">
+                    Lead Guest Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.guestName}
+                    onChange={(e) => setFormData({ ...formData, guestName: e.target.value })}
+                    placeholder="Santhosh Kumar"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border dark:border-white/10 border-slate-200 dark:bg-slate-950 bg-white dark:text-white focus:ring-1 focus:ring-blue-500 focus:outline-none"
+                  />
                 </div>
 
-                {/* Calendar Days */}
-                <div className="grid grid-cols-7 gap-2 text-center text-xs">
-                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
-                    <div key={d} className="font-bold text-slate-400 py-1.5 uppercase text-[10px]">
-                      {d}
-                    </div>
-                  ))}
-                  {/* Pad days for June 2026 starting on Monday (June 1st is Monday, so 1 empty slot for Sunday) */}
-                  <div className="py-2" />
-                  
-                  {calendarDays.map((day) => {
-                    const isSelected = selectedDate === day;
-                    // Mock weekends as disabled
-                    const isWeekend = day % 7 === 6 || day % 7 === 0;
-                    return (
+                {/* Email */}
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block mb-1.5 font-mono">
+                    Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    placeholder="santhosh@example.com"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border dark:border-white/10 border-slate-200 dark:bg-slate-950 bg-white dark:text-white focus:ring-1 focus:ring-blue-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Room Type Selector */}
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block mb-1.5 font-mono">
+                    Room Type
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={formData.roomType}
+                      onChange={(e) => setFormData({ ...formData, roomType: e.target.value })}
+                      className="w-full text-xs px-3.5 py-2.5 rounded-xl border dark:border-white/10 border-slate-200 dark:bg-slate-950 bg-white dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none cursor-pointer"
+                    >
+                      {roomsData.map((room) => (
+                        <option key={room.id} value={room.id}>
+                          {room.title} (${room.price}/nt)
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-3.5 top-3 w-4 h-4 text-slate-400 pointer-events-none" />
+                  </div>
+                </div>
+
+                {/* Guest Count */}
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block mb-1.5 font-mono">
+                    Number of Guests
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={formData.guestCount}
+                      onChange={(e) => setFormData({ ...formData, guestCount: parseInt(e.target.value) })}
+                      className="w-full text-xs px-3.5 py-2.5 rounded-xl border dark:border-white/10 border-slate-200 dark:bg-slate-950 bg-white dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none cursor-pointer"
+                    >
+                      {[1, 2, 3, 4, 5].map((num) => (
+                        <option key={num} value={num}>
+                          {num} {num === 1 ? 'Guest' : 'Guests'}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-3.5 top-3 w-4 h-4 text-slate-400 pointer-events-none" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Dates Select Grid (June 2026) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
+                
+                {/* Check-In */}
+                <div className="p-4 rounded-2xl dark:bg-slate-950/60 bg-slate-50 border dark:border-white/5 border-slate-200">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block mb-3 font-mono flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-blue-500" /> Check-in Date (June 2026)
+                  </span>
+                  <div className="grid grid-cols-7 gap-1 text-[10px] text-center font-mono">
+                    {calendarDays.slice(0, 15).map(day => (
                       <button
-                        key={day}
+                        key={`checkin-${day}`}
                         type="button"
-                        disabled={isWeekend}
-                        onClick={() => handleDateSelect(day)}
-                        className={`py-2 rounded-lg font-mono font-semibold transition-all ${
-                          isSelected
-                            ? 'bg-brand-blue text-white shadow-md shadow-brand-blue/25 scale-105'
-                            : isWeekend
-                            ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed opacity-30'
-                            : 'dark:text-slate-300 text-slate-700 hover:bg-slate-100 dark:hover:bg-white/5 border border-transparent hover:border-slate-300 dark:hover:border-white/10'
+                        onClick={() => setFormData({ ...formData, checkInDay: day })}
+                        className={`p-1.5 rounded-lg font-bold transition-all ${
+                          formData.checkInDay === day 
+                            ? 'bg-blue-600 text-white' 
+                            : 'dark:text-slate-300 text-slate-700 dark:hover:bg-white/5 hover:bg-slate-200/50'
                         }`}
                       >
                         {day}
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Time Slots Card */}
-              <div className="p-6 rounded-2xl border dark:border-white/5 border-slate-200 dark:bg-slate-900/40 bg-white shadow-sm">
-                <span className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5 mb-4 pb-3 border-b dark:border-white/5 border-slate-100">
-                  <Clock className="w-4 h-4 text-brand-blue" /> Available Times
-                </span>
-                
-                {!selectedDate ? (
-                  <p className="text-xs text-slate-400 py-4 text-center">
-                    Please select a date on the calendar first to query available times.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {timeSlots.map((slot) => {
-                      const isBooked = slot.status === 'booked';
-                      const isSelected = selectedSlot === slot.time;
-                      return (
-                        <button
-                          key={slot.time}
-                          type="button"
-                          disabled={isBooked}
-                          onClick={() => setSelectedSlot(slot.time)}
-                          className={`p-3 rounded-xl border text-center text-xs font-semibold font-mono transition-all ${
-                            isSelected
-                              ? 'bg-gradient-to-r from-brand-blue to-brand-violet text-white border-transparent shadow-sm'
-                              : isBooked
-                              ? 'dark:border-white/5 border-slate-200 text-slate-300 dark:text-slate-700 cursor-not-allowed bg-slate-50 dark:bg-slate-900/10'
-                              : 'dark:border-white/5 border-slate-200 dark:text-slate-300 text-slate-600 hover:bg-slate-50 dark:hover:bg-white/5 hover:border-slate-300 dark:hover:border-white/15'
-                          }`}
-                        >
-                          {slot.time}
-                          {isBooked && <span className="block text-[8px] uppercase tracking-wide text-rose-500 font-bold mt-0.5">Booked</span>}
-                        </button>
-                      );
-                    })}
+                    ))}
                   </div>
-                )}
-              </div>
-            </div>
+                </div>
 
-            {/* Client Info Form Column (5 cols) */}
-            <div className="lg:col-span-5">
-              <form 
-                onSubmit={handleBook}
-                className="p-6 rounded-2xl border dark:border-white/5 border-slate-200 dark:bg-slate-900/40 bg-white shadow-sm flex flex-col gap-4 h-full justify-between"
+                {/* Check-Out */}
+                <div className="p-4 rounded-2xl dark:bg-slate-950/60 bg-slate-50 border dark:border-white/5 border-slate-200">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block mb-3 font-mono flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-cyan-400" /> Check-out Date (June 2026)
+                  </span>
+                  <div className="grid grid-cols-7 gap-1 text-[10px] text-center font-mono">
+                    {calendarDays.slice(0, 15).map(day => (
+                      <button
+                        key={`checkout-${day}`}
+                        type="button"
+                        disabled={day <= formData.checkInDay}
+                        onClick={() => setFormData({ ...formData, checkOutDay: day })}
+                        className={`p-1.5 rounded-lg font-bold transition-all ${
+                          formData.checkOutDay === day 
+                            ? 'bg-cyan-500 text-white' 
+                            : day <= formData.checkInDay 
+                            ? 'text-slate-600 opacity-25 cursor-not-allowed' 
+                            : 'dark:text-slate-300 text-slate-700 dark:hover:bg-white/5 hover:bg-slate-200/50'
+                        }`}
+                      >
+                        {day}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+
+              {/* Remarks */}
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block mb-1.5 font-mono">
+                  Special Requests / Dietary Restrictions
+                </label>
+                <textarea
+                  value={formData.notes}
+                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                  placeholder="Need early check-in, vegan meals, or flower arrangement..."
+                  className="w-full text-xs p-3 rounded-xl border dark:border-white/10 border-slate-200 dark:bg-slate-950 bg-white dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[60px] resize-none"
+                />
+              </div>
+
+              {/* Confirm CTA */}
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-xs bg-gradient-to-r from-blue-600 to-cyan-500 hover:opacity-95 text-white shadow-md disabled:opacity-50 transition-all cursor-pointer"
               >
-                <div>
-                  <h3 className="text-sm font-bold text-slate-800 dark:text-white mb-4 pb-3 border-b dark:border-white/5 border-slate-100">
-                    Contact Details
-                  </h3>
+                {isSubmitting ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Processing Payment Security...</span>
+                  </>
+                ) : (
+                  <>
+                    <CreditCard className="w-4 h-4" />
+                    <span>Secure Booking Payment</span>
+                  </>
+                )}
+              </button>
+            </form>
 
-                  <div className="flex flex-col gap-4">
-                    {/* Name */}
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                        Full Name *
-                      </label>
-                      <div className="relative">
-                        <User className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
-                        <input
-                          type="text"
-                          required
-                          value={formData.name}
-                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                          placeholder="Santhosh Kumar"
-                          className="w-full text-xs pl-10 pr-4 py-2.5 rounded-xl border dark:border-white/10 border-slate-200 dark:bg-slate-900/50 bg-white dark:text-white focus:ring-2 focus:ring-brand-blue focus:outline-none"
-                        />
-                      </div>
-                    </div>
+            {/* Receipt Summary Column (5/12) */}
+            <div className="lg:col-span-5 p-6 rounded-3xl border dark:border-white/5 border-slate-200 dark:bg-slate-900/40 bg-white shadow-sm flex flex-col gap-6">
+              <h2 className="text-base font-bold text-slate-800 dark:text-white border-b dark:border-white/5 border-slate-100 pb-3 font-mono">
+                Billed Summary
+              </h2>
 
-                    {/* Email */}
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                        Email Address *
-                      </label>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
-                        <input
-                          type="email"
-                          required
-                          value={formData.email}
-                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                          placeholder="santhosh@example.com"
-                          className="w-full text-xs pl-10 pr-4 py-2.5 rounded-xl border dark:border-white/10 border-slate-200 dark:bg-slate-900/50 bg-white dark:text-white focus:ring-2 focus:ring-brand-blue focus:outline-none"
-                        />
-                      </div>
-                    </div>
+              {/* Room Card Preview */}
+              <div className="rounded-2xl overflow-hidden border dark:border-white/5 border-slate-200 bg-slate-50 dark:bg-slate-950/40 p-3 flex gap-4">
+                <img 
+                  src={selectedRoom.image} 
+                  alt={selectedRoom.title} 
+                  className="w-20 h-20 rounded-xl object-cover flex-shrink-0" 
+                />
+                <div className="min-w-0 flex-grow flex flex-col justify-between py-1 text-left">
+                  <div>
+                    <h4 className="font-bold text-xs text-slate-800 dark:text-white truncate">{selectedRoom.title}</h4>
+                    <span className="text-[10px] text-slate-400 block mt-1">Max Occupancy: {selectedRoom.maxOccupancy} Guests</span>
+                  </div>
+                  <span className="text-[11px] text-blue-500 font-mono font-bold">${selectedRoom.price} USD / Night</span>
+                </div>
+              </div>
 
-                    {/* Website */}
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                        Company URL (Optional)
-                      </label>
-                      <div className="relative">
-                        <Globe className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
-                        <input
-                          type="url"
-                          value={formData.website}
-                          onChange={(e) => setFormData({ ...formData, website: e.target.value })}
-                          placeholder="https://mybusiness.com"
-                          className="w-full text-xs pl-10 pr-4 py-2.5 rounded-xl border dark:border-white/10 border-slate-200 dark:bg-slate-900/50 bg-white dark:text-white focus:ring-2 focus:ring-brand-blue focus:outline-none"
-                        />
-                      </div>
-                    </div>
+              {/* Price Calculation Table */}
+              <div className="space-y-3 font-mono text-xs border-y dark:border-white/5 border-slate-100 py-4 text-left">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Nightly Rate:</span>
+                  <span className="text-slate-800 dark:text-white">${selectedRoom.price}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Duration:</span>
+                  <span className="text-slate-800 dark:text-white">{totalNights} {totalNights === 1 ? 'Night' : 'Nights'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Base Subtotal:</span>
+                  <span className="text-slate-800 dark:text-white">${baseCost}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Luxury Tax (12%):</span>
+                  <span className="text-slate-800 dark:text-white">${taxesAndFees}</span>
+                </div>
+                <div className="flex justify-between border-t dark:border-white/5 border-slate-100 pt-3 text-sm font-black">
+                  <span className="text-blue-500">Total Charged:</span>
+                  <span className="text-slate-900 dark:text-white">${grandTotal}</span>
+                </div>
+              </div>
 
-                    {/* Notes */}
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                        Notes / Focus Area
-                      </label>
-                      <textarea
-                        value={formData.note}
-                        onChange={(e) => setFormData({ ...formData, note: e.target.value })}
-                        placeholder="Tell us about specific integrations you want to query..."
-                        className="w-full text-xs p-3 rounded-xl border dark:border-white/10 border-slate-200 dark:bg-slate-900/50 bg-white dark:text-white focus:ring-2 focus:ring-brand-blue focus:outline-none min-h-[70px] resize-none"
-                      />
-                    </div>
+              {/* Inclusions list */}
+              <div className="text-left">
+                <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block mb-2 font-mono">
+                  Concierge Inclusions
+                </span>
+                <div className="space-y-1.5 text-[10px] text-slate-400">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    <span>Complimentary Ultra high-speed Wi-Fi Access</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    <span>Free Pool Cabana & Beach Sunbed usage</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    <span>24/7 AI Concierge chat assistance</span>
                   </div>
                 </div>
+              </div>
 
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl text-xs font-bold bg-gradient-to-r from-brand-blue to-brand-violet text-white hover:opacity-90 transition-all shadow-md disabled:opacity-50 mt-4"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Securing Time Slot...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Submit Booking</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </form>
             </div>
           </motion.div>
         ) : (
           <motion.div
-            key="successCard"
+            key="success-card"
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            className="max-w-md mx-auto p-8 rounded-3xl border glass-dark shadow-2xl relative overflow-hidden text-center"
-            style={{
-              background: 'rgba(11, 21, 40, 0.95)',
-              borderColor: 'rgba(37, 99, 235, 0.3)',
-            }}
+            className="max-w-md mx-auto p-8 rounded-3xl border dark:border-white/5 border-slate-200 dark:bg-slate-950/80 bg-white shadow-2xl relative overflow-hidden text-center"
           >
-            {/* Glowing orb background */}
-            <div className="absolute -top-12 -left-12 w-40 h-40 bg-brand-blue/20 rounded-full blur-2xl pointer-events-none" />
-
+            {/* Success icon */}
             <div className="p-3 bg-emerald-500/10 text-emerald-400 rounded-full w-fit mx-auto border border-emerald-500/20 mb-4 animate-bounce">
               <CheckCircle2 className="w-10 h-10" />
             </div>
 
-            <h3 className="text-xl font-bold text-white mb-2">Booking Confirmed!</h3>
-            <p className="text-xs text-slate-300 leading-relaxed mb-6">
-              Your strategy alignment video call has been reserved. A calendar invite link has been pushed to your email box.
+            <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-2">Reservation Confirmed!</h3>
+            <p className="text-xs text-slate-400 leading-relaxed mb-6">
+              Thank you for booking with Royal Haven. Your check-in passport and arrival codes have been transmitted to your email box.
             </p>
 
-            {/* Ticket Graphic */}
-            <div className="border border-dashed border-white/10 rounded-2xl p-4 bg-white/[0.02] text-left flex flex-col gap-2 relative mb-6">
-              <div className="absolute -left-1.5 top-1/2 transform -translate-y-1/2 w-3 h-3 rounded-full bg-brand-dark" />
-              <div className="absolute -right-1.5 top-1/2 transform -translate-y-1/2 w-3 h-3 rounded-full bg-brand-dark" />
+            {/* Ticket representation */}
+            <div className="border border-dashed dark:border-white/10 border-slate-200 rounded-2xl p-4 bg-slate-50 dark:bg-white/[0.02] text-left flex flex-col gap-2 relative mb-6">
+              <div className="absolute -left-1.5 top-1/2 transform -translate-y-1/2 w-3 h-3 rounded-full bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-transparent" />
+              <div className="absolute -right-1.5 top-1/2 transform -translate-y-1/2 w-3 h-3 rounded-full bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-transparent" />
               
-              <div className="flex items-center gap-1.5 text-[9px] font-bold text-brand-cyan tracking-widest uppercase font-mono">
-                <Ticket className="w-3.5 h-3.5" /> Integration Call Ticket
+              <div className="flex items-center gap-1.5 text-[9px] font-bold text-blue-500 tracking-widest uppercase font-mono">
+                <Ticket className="w-3.5 h-3.5 text-blue-500" /> RESORT ENTRY VOUCHER
               </div>
-              <div className="text-xs font-bold text-white mt-1">
-                Consultant Alignment session
+              <div className="text-xs font-bold text-slate-900 dark:text-white mt-1">
+                {selectedRoom.title}
               </div>
               
-              <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-white/5 text-[10px]">
+              <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t dark:border-white/5 border-slate-100 text-[10px] font-mono">
                 <div>
-                  <span className="text-slate-500 block">DATE:</span>
-                  <span className="font-semibold text-slate-300 font-mono">June {selectedDate}, 2026</span>
+                  <span className="text-slate-400 block text-[9px]">GUEST:</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300 truncate block">{formData.guestName}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block">TIME (EST):</span>
-                  <span className="font-semibold text-slate-300 font-mono">{selectedSlot}</span>
+                  <span className="text-slate-400 block text-[9px]">PARTY SIZE:</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">{formData.guestCount} Guests</span>
                 </div>
+                <div>
+                  <span className="text-slate-400 block text-[9px]">STAY PERIOD:</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">June {formData.checkInDay} - {formData.checkOutDay}, 2026</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[9px]">TOTAL PAID:</span>
+                  <span className="font-bold text-emerald-400">${grandTotal}</span>
+                </div>
+              </div>
+
+              <div className="border-t border-dashed dark:border-white/10 border-slate-200 pt-2 mt-1 text-[9px] flex items-center justify-between text-slate-400 font-mono">
+                <span>CONFIRMATION ID:</span>
+                <span className="font-bold text-slate-800 dark:text-white">{confirmCode}</span>
               </div>
             </div>
 
             <button
               onClick={handleReset}
-              className="px-4 py-2.5 rounded-xl border border-white/10 hover:border-white/20 text-xs font-bold text-slate-300 hover:text-white transition-all w-full"
+              className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 text-xs font-bold text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white transition-all w-full cursor-pointer"
             >
-              Book Another Session
+              Book Another Stay
             </button>
           </motion.div>
         )}
